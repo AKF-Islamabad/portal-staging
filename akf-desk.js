@@ -52,7 +52,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     if (document.body) bar(); else document.addEventListener("DOMContentLoaded", bar);
   }
   // Jazba UI (the official design system) on every page, existing and future, even before sign-in
-  if (!document.querySelector('link[href*="jazba.css"]')) { const jz = document.createElement("link"); jz.rel = "stylesheet"; jz.href = BASE + "jazba.css?v=6"; document.head.append(jz); }
+  if (!document.querySelector('link[href*="jazba.css"]')) { const jz = document.createElement("link"); jz.rel = "stylesheet"; jz.href = BASE + "jazba.css?v=8"; document.head.append(jz); }
   // Jazba charts (3D, animated, clickable) on every page, existing and future portals: akf-charts.js
   if (!window.AKF_CHARTS && !document.querySelector('script[src*="akf-charts.js"]')) { const ck = document.createElement("script"); ck.src = BASE + "akf-charts.js"; document.head.append(ck); }
   // programme impact in the foot line (flip card on hover, small window on click): akf-impact.js
@@ -60,7 +60,11 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   // one date style everywhere (03-Oct-2026): akf-dates.js rewrites dates as they appear on screen
   if (!window.AKF_DATES && !document.querySelector('script[src*="akf-dates.js"]')) { const dj = document.createElement("script"); dj.src = BASE + "akf-dates.js"; document.head.append(dj); }
   // the Jazba look on every portal: maps the portal's own colour/font settings (never on the main page)
-  if (document.documentElement.dataset.jzPage !== "hub" && !document.querySelector('link[href*="jazba-portals.css"]')) { const jp = document.createElement("link"); jp.rel = "stylesheet"; jp.href = BASE + "jazba-portals.css?v=14"; document.head.append(jp); }
+  if (document.documentElement.dataset.jzPage !== "hub" && !document.querySelector('link[href*="jazba-portals.css"]')) { const jp = document.createElement("link"); jp.rel = "stylesheet"; jp.href = BASE + "jazba-portals.css?v=17"; document.head.append(jp); }
+  // small motion on every page, the main page too: button morph, list cascade, bell swing (akf-motion.js)
+  if (!window.AKF_MOTION) { const mo = document.createElement("script"); mo.src = BASE + "akf-motion.js?v=2"; mo.defer = true; document.head.append(mo); }
+  // typed but not saved survives a phone screen lock or a reload (akf-draft.js, this tab only)
+  if (!window.AKF_DRAFT) { const dr = document.createElement("script"); dr.src = BASE + "akf-draft.js?v=1"; document.head.append(dr); }
   // the same Jazba frame on every portal (Jazba Portal Standard): top strip + menu + Ctrl+K; the sticky note shows on every page
   if (document.documentElement.dataset.jzPage !== "hub" && !window.JAZBA_SHELL) {
     document.documentElement.dataset.jzShell = "on";
@@ -182,7 +186,16 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   const swReady = "serviceWorker" in navigator
     ? navigator.serviceWorker.register(BASE + "sw.js", { scope: BASE }).then(() => navigator.serviceWorker.ready).catch(() => null)
     : Promise.resolve(null);
-  navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.type === "akf-ding") ding(); });
+  navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", (e) => {
+    const m = e.data || {};
+    // a notification arrived from the server: the device already rang, so remember it and refresh the bell now
+    if (m.type === "akf-push" && me) { const k = "akf-seen-" + me.id, s = store.get(k, null); if (s && m.tag) { s[m.tag] = Date.now(); store.set(k, s); } loadInbox().catch(() => {}); }
+    // a click on a notification: take this window to the exact record (only pages of this website)
+    if (m.type === "akf-open" && typeof m.url === "string" && m.url.startsWith(BASE) && new URL(m.url).origin === location.origin) {
+      const same = m.url.split("#")[0] === location.href.split("#")[0];
+      if (same) { location.hash = m.url.split("#")[1] || ""; if (!/#task=/.test(m.url)) location.reload(); } else location.href = m.url;
+    }
+  });
   const b64 = (s) => { const p = (s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(p), (c) => c.charCodeAt(0)); };
 
   async function subscribe() {                                       // ask once (from a click), then keep this device saved
@@ -324,7 +337,9 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   /* ---------- one bell for every portal (035_all_notifications.sql: core_my_inbox) ----------
      The list is the same on the main page and in every portal; a click opens the portal and the record it is about.
      Items of the portal on screen ring through that portal's own AKF_NOTIFY (same keys), so nothing rings twice. */
-  let inbox = [], inboxP = null, myPortals = null, panel = null;
+  let inbox = [], inboxP = null, myPortals = null, panel = null, inboxLoaded = false;
+  // the unread count on the app icon too (installed app on phones and computers)
+  document.addEventListener("akf-inbox", (e) => { try { const c = e.detail.count || 0; c ? navigator.setAppBadge && navigator.setAppBadge(c) : navigator.clearAppBadge && navigator.clearAppBadge(); } catch (_) {} });
   const here = () => { const p = location.href.startsWith(BASE) ? location.href.slice(BASE.length).split(/[/?#]/)[0] : ""; return p; };
   // the person's portals, asked once per page (the rail, the bell and the assistant all need them)
   let portalsP = null;
@@ -333,14 +348,16 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     if (!me) return;
     if (!myPortals) myPortals = await portalsOnce();
     // each portal's own bell list (saved by that portal, 036) plus the live list of steps waiting for me (035)
-    const [live, saved, hr, hub] = await Promise.all([sb.rpc("core_my_inbox"), sb.rpc("core_bell_all"), sb.rpc("hr_inbox"), sb.rpc("hub_inbox")]);   // HR keeps its own list (portals/hr.sql)
+    const [live, saved, hr, hub, reads] = await Promise.all([sb.rpc("core_my_inbox"), sb.rpc("core_bell_all"), sb.rpc("hr_inbox"), sb.rpc("hub_inbox"), sb.rpc("core_inbox_reads")]);   // HR keeps its own list (portals/hr.sql)
     if (live.error && saved.error) return;
+    inboxLoaded = true;
     if (!hr.error && Array.isArray(hr.data)) live.data = (Array.isArray(live.data) ? live.data : []).concat(hr.data);
     if (!hub.error && Array.isArray(hub.data)) live.data = (Array.isArray(live.data) ? live.data : []).concat(hub.data);   // the Request Hub keeps its own list too (portals/reqhub.sql)
     const has = k => !myPortals || myPortals.some(p => p.key === k), keys = new Set(), all = [];
     (Array.isArray(saved.data) ? saved.data : []).forEach(b => (b.items || []).forEach(n => { if (n && n.key && !keys.has(n.key)) { keys.add(n.key); all.push({ ...n, portal: b.portal, at: n.at || b.at }); } }));
     (Array.isArray(live.data) ? live.data : []).forEach(n => { if (n && n.key && !keys.has(n.key)) { keys.add(n.key); all.push(n); } });
     const rd = store.get("akf-inread-" + me.id, {}), seen = new Map(), lowLive = all.some(n => /^low\|/.test(n.key));
+    if (!reads.error && Array.isArray(reads.data)) reads.data.forEach(k => { rd[k] = rd[k] || 1; });   // read on another device (071)
     inbox = [];
     all.filter(n => has(n.portal)).forEach(n => {
       if (lowLive && /below minimum stock/.test(n.title || "")) return;          // the live "need restocking" item replaces the portal's copy
@@ -352,7 +369,8 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     // newest first, whatever portal or kind it is (asked 2026-11-11); items without a time go last
     const ts = n => Date.parse(n.at) || 0; inbox.sort((x, y) => ts(y) - ts(x));
     const cur = here();
-    ring(inbox.filter(n => n.portal !== cur && !n.read).map(n => ({ key: n.key, title: n.title, body: n.body, url: linkOf(n) })));
+    // pushed: the server sends these to this device itself (071), so a page in the background does not ring them twice
+    ring(inbox.filter(n => n.portal !== cur && !n.read).map(n => ({ key: n.key, title: n.title, body: n.body, url: linkOf(n), pushed: saved && /^(td|hub|my\|hub)\|/.test(n.key) })));
     document.dispatchEvent(new CustomEvent("akf-inbox", { detail: { count: inbox.filter(n => !n.read).length } }));
     if (panel && panel.isConnected) drawPanel();
   }
@@ -368,6 +386,8 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   function markRead(list) {
     const rd = store.get("akf-inread-" + me.id, {}), t = Date.now(); list.forEach(n => (n.keys || [n.key]).forEach(k => { rd[k] = t; }));
     store.set("akf-inread-" + me.id, Object.fromEntries(Object.entries(rd).sort((a, b) => b[1] - a[1]).slice(0, 600)));
+    const keys = list.flatMap(n => n.keys || [n.key]).filter(Boolean).slice(0, 300);   // the same on every device of this person (071)
+    if (keys.length) sb.rpc("core_inbox_mark", { p_keys: keys }).then(() => {}, () => {});
   }
   function go(n) {
     markRead([n]);
@@ -382,7 +402,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   const ago = s => { const m = Math.round((Date.now() - Date.parse(s)) / 6e4); if (!isFinite(m)) return ""; if (m < 1) return "now"; if (m < 60) return m + " min"; const h = Math.round(m / 60); return h < 24 ? h + " h" : Math.round(h / 24) + " d"; };
   function drawPanel() {
     const list = el("div", "akd-in-list"), unread = inbox.filter(n => !n.read).length;
-    if (!inbox.length) list.append(el("p", "akd-in-empty", "All clear. Nothing new for you."));
+    if (!inbox.length) list.append(el("p", "akd-in-empty", inboxLoaded ? "All clear. Nothing new for you." : "Loading your notifications…"));
     // one list, newest on top (the inbox is already in that order); "Needs your action" is a label on the row
     inbox.slice(0, 50).forEach(n => {
       const r = el("button", "akd-in-row" + (n.read ? " read" : "")); r.type = "button";
@@ -401,7 +421,8 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     addCss(); panel = el("div", "akd-in"); panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "All notifications from every portal"); panel._back = anchor;
     const r = anchor && anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : null;
     panel.style.top = Math.round(r ? r.bottom + 8 : 70) + "px";
-    document.body.append(panel); drawPanel(); addEventListener("keydown", panelKeys, true); document.addEventListener("pointerdown", panelOut, true);
+    panel.tabIndex = -1; document.body.append(panel); drawPanel(); panel.focus({ preventScroll: true });   // keyboard and screen readers land inside the list
+    addEventListener("keydown", panelKeys, true); document.addEventListener("pointerdown", panelOut, true);
     loadInbox().catch(() => {});
   }
   window.AKF_DESK.inbox = () => inbox;
@@ -410,7 +431,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   /* ---------- the sticky note ---------- */
   const CSS = `
 .akd-in{position:fixed;right:16px;z-index:2147482500;width:min(420px,calc(100vw - 32px));max-height:min(70vh,640px);display:flex;flex-direction:column;background:#fff;color:#1d2433;border-radius:14px;box-shadow:0 20px 50px -16px rgba(15,23,42,.45);font:14px/1.4 Manrope,"Segoe UI",system-ui,sans-serif;overflow:hidden}
-.akd-in-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E6EAF0}.akd-in-h b{flex:1}
+.akd-in:focus{outline:none}.akd-in-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #E6EAF0}.akd-in-h b{flex:1}
 .akd-in-on{border:1px solid #D9C35A;background:#FFF8D6;border-radius:99px;padding:4px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:600}
 .akd-in-list{overflow:auto;padding:6px}
 .akd-in-row{display:grid;gap:2px;width:100%;text-align:left;border:0;background:none;padding:10px;border-radius:10px;cursor:pointer;font:inherit;color:inherit}
@@ -633,6 +654,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     const { data: s } = await sb.auth.getSession().catch(() => ({ data: {} }));
     const cur = s && s.session;
     if (!cur || signedInAt(cur) !== signedInAt(old) || !expired(cur, Date.now())) { leaving = false; return; }
+    if (window.AKF_DRAFT) AKF_DRAFT.clear();
     await sb.auth.signOut({ scope: "local" }).catch(() => {}); try { ((() => { try { return location.pathname.indexOf("/portal-staging/") === 0 ? sessionStorage : undefined; } catch (e) { return undefined; } })() || localStorage).removeItem("akf-portals-auth"); } catch (_) {}
     if (document.visibilityState === "visible") alert("You have been signed out (sign-ins end at 6 PM and after 10 hours). Please sign in again.");
     location.href = BASE;
@@ -648,10 +670,11 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   async function tick() {
     const { data: s } = await sb.auth.getSession().catch(() => ({ data: {} }));
     const u = s && s.session && s.session.user;
-    if (!u) { me = null; inbox = []; paint(); enforce(); return; }
+    if (!u) { if (me && window.AKF_DRAFT) AKF_DRAFT.clear(); window.AKF_DRAFT_OWNER = ""; me = null; inbox = []; paint(); enforce(); return; }
     if (expired(s.session, Date.now())) { signOutNow(s.session); return; }
-    if (!me || me.id !== u.id) { me = { id: u.id, email: String(u.email || "").toLowerCase() }; data = null; paint(); }
+    if (!me || me.id !== u.id) { me = { id: u.id, email: String(u.email || "").toLowerCase() }; data = null; inbox = []; inboxLoaded = false; paint(); }
     enforce();
+    window.AKF_DRAFT_OWNER = u.id; if (window.AKF_DRAFT) AKF_DRAFT.owner(u.id);   // akf-draft.js reads it when it loads later
     load().catch(() => {});
     loadInbox().catch(() => {});
     loadOther().catch(() => {});

@@ -56,7 +56,7 @@ h1,h2,h3,h4,h5,h6,button,input,select,textarea{font-family:inherit}
   html.jz-rail-open .jz-shell-rail.jz-rail{transform:none;visibility:visible;box-shadow:16px 0 48px rgba(4,37,68,.35)}
   .jz-edge{position:fixed;left:0;top:46px;bottom:0;width:10px;z-index:8999}   /* pointing at the left edge opens the menu */
   .jz-shell-rail .jz-rail-text,.jz-shell-rail .jz-rail-h,.jz-shell-rail .jz-rail-foot{opacity:1!important;pointer-events:auto!important}
-  .jz-shell-rail .jz-rail-count{position:static!important;min-width:0!important;height:auto!important;padding:1px 7px!important;font-size:11px!important;line-height:inherit!important}
+  .jz-shell-rail .jz-rail-count{position:static!important;min-width:0!important;height:auto!important;padding:1px 7px!important;font-size:var(--jz-fs-help, 12px)!important;line-height:inherit!important}
   html[data-jz-shell="on"] .side-toggle, html[data-jz-shell="on"] .menu-btn, html[data-jz-shell="on"] #menu-btn{display:none!important}
   .jz-shell-rail{position:fixed;left:0;top:0;bottom:0;height:100vh}
 }
@@ -70,15 +70,15 @@ h1,h2,h3,h4,h5,h6,button,input,select,textarea{font-family:inherit}
 /* one tidy row: this portal in full, the others short (full name on hover); the row moves sideways if it still does not fit */
 .jz-ts-portals{flex:1;min-width:0;display:flex;flex-wrap:nowrap;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .jz-ts-portals::-webkit-scrollbar{display:none}
-.jz-ts-portals.tight{gap:0} .jz-ts-portals.tight .jz-ts-link{padding:6px 8px;gap:5px;font-size:12px;letter-spacing:-.1px}
+.jz-ts-portals.tight{gap:0} .jz-ts-portals.tight .jz-ts-link{padding:6px 8px;gap:5px;font-size:var(--jz-fs-help, 12px);letter-spacing:-.1px}
 .jz-ts-portals.more{mask-image:linear-gradient(90deg,#000 92%,transparent)}   /* more names to the right: fade the edge */
-.jz-ts-me{flex:none;display:grid;text-align:right;line-height:1.2;padding:0 6px;max-width:40vw} .jz-ts-me b{font-size:13px} .jz-ts-me small{font-size:11.5px;font-weight:500;opacity:.8}
+.jz-ts-me{flex:none;display:grid;text-align:right;line-height:1.2;padding:0 6px;max-width:40vw} .jz-ts-me b{font-size:var(--jz-fs-body, 14px)} .jz-ts-me small{font-size:var(--jz-fs-help, 12px);font-weight:500;opacity:.8}
 @media (max-width:820px){.jz-ts-me small{display:none}
   /* phones: the portals in ONE row you swipe sideways (they wrapped onto six lines and took a quarter of the screen) */
   .jz-topstrip{gap:6px;padding:5px 8px}
   .jz-ts-portals{-webkit-overflow-scrolling:touch}
-  .jz-ts-link{padding:6px 9px;font-size:12px}
-  .jz-ts-me{max-width:28vw;overflow:hidden} .jz-ts-me b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}}
+  .jz-ts-link{padding:6px 9px;font-size:var(--jz-fs-help, 12px)}
+  .jz-ts-me{max-width:28vw;overflow:hidden} .jz-ts-me b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--jz-fs-help, 12px)}}
 .jz-ts-link{flex:none;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;text-decoration:none;white-space:nowrap;opacity:.85;transition:background .15s,opacity .15s}
 .jz-ts-link:hover{background:rgba(255,255,255,.1);opacity:1}
 .jz-ts-link.on{background:#fff;color:#042544;font-weight:700;opacity:1;box-shadow:0 2px 8px rgba(0,0,0,.25)}   /* this portal: a white pill */
@@ -213,10 +213,65 @@ html[data-jz-family="app"] .overlay > .modal:has(.track){width:min(1120px,100vw)
 /* ---------- phones: every portal ---------- */
 @media (max-width:820px){
   /* an iPhone zooms the whole page when a text box is smaller than 16px */
-  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:16px!important}
+  input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{font-size:var(--jz-fs-body, 14px)!important}
   /* room at the end of each page, so the last rows are not hidden behind the bottom bar, the note and the assistant button */
   html[data-jz-family="kit"] .content{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   html[data-jz-family="app"] .content{padding-bottom:150px}
 }
 /* small phones: number tiles stay two in a row (they were one tall tile per row) */
 @media (max-width:420px){html[data-jz-family="kit"] .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} html[data-jz-family="kit"] .kpi{padding:14px}}
+
+/* UI standard, step 1: tables and form labels read at one line height everywhere */
+table :is(td, th), label, .hint, .help { line-height: var(--jz-lh, 1.5); }
+
+/* =====================================================================
+   UI standard, steps 2-4 (2026-11-28). One size and shape for the same thing in every portal.
+   Sizes, shapes, spacing and behaviour only: no colour is set here. Both portal families use the class names
+   .btn .input .select .textarea .tbl .card; the status pill is .tag (Procurement / Store / Tasks) or .badge (the others).
+   ===================================================================== */
+/* buttons: one height, one corner, one weight. Save = primary, Cancel = outline, Delete = red keep their own classes. */
+html .btn { min-height: 40px; border-radius: 10px; font-weight: 600; font-size: var(--jz-fs-body, 14px); line-height: 1.2; }
+html .btn.btn-sm, html .btn.btn-xs, html .btn.sm { min-height: 32px; font-size: var(--jz-fs-help, 12px); }
+/* fields */
+html .input, html .select, html .textarea { min-height: 40px; border-radius: 10px; font-size: var(--jz-fs-body, 14px); line-height: var(--jz-lh, 1.5); }
+/* status pills: the same shape everywhere */
+html[data-jz-family="app"] .tag, html .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+  font-size: var(--jz-fs-help, 12px); font-weight: 600; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
+/* cards and tables */
+html .card { border-radius: var(--jz-radius, 14px); }
+html .tbl td { font-size: var(--jz-fs-body, 14px); }
+html .tbl th { font-size: var(--jz-fs-help, 12px); font-weight: 600; }
+html .tbl :is(td, th):is(.r, .right) { text-align: right; font-variant-numeric: tabular-nums; }
+/* icons: 18px in buttons, 20px in the side menu, one line weight */
+html .btn svg { width: 18px; height: 18px; flex: none; }
+html .jz-shell-rail svg { width: 20px; height: 20px; }
+html .btn svg, html .jz-shell-rail svg { stroke-width: 1.75; }
+/* small icon-only buttons get a 32px target */
+html .iconbtn, html .icon-btn { min-width: 32px; min-height: 32px; }
+/* keyboard: a clear outline on whatever has the focus (Tab + Enter works through an approval) */
+html :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--jz-bright, #0A74C9); outline-offset: 2px; }
+/* touch screens: 44px targets, most of all Approve / Reject */
+@media (pointer: coarse) {
+  html .btn, html .input, html .select { min-height: 44px; }
+  html .btn.btn-sm, html .btn.btn-xs, html .btn.sm, html .iconbtn, html .icon-btn { min-height: 40px; min-width: 40px; }
+}
+/* phones: action buttons wrap and share the width, so Approve / Reject / Send back are never cut off */
+@media (max-width: 560px) {
+  html .actions .row, html .cell-actions, html .modal-foot, html .dlg-f { flex-wrap: wrap; }
+  html .actions .row > .btn { flex: 1 1 140px; }
+}
+/* loading placeholder (shimmer) any list can use while its data arrives */
+.jz-skel { display: block; min-height: 16px; border-radius: 8px; background: linear-gradient(90deg, var(--jz-card-2) 25%, var(--jz-line) 37%, var(--jz-card-2) 63%); background-size: 400% 100%; animation: jz-skel 1.3s ease infinite; }
+@keyframes jz-skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .jz-skel { animation: none; } }
+
+/* Button rules (2026-11-28). Behaviour and hit area only: no colour is set here beyond the ERP's own variables.
+   Rule 1: on a touch screen every button has a 44px tap area, also the small ones and the icon buttons. */
+@media (pointer: coarse) {
+  html :is(.btn, .iconbtn, .icon-btn, button.icon) { min-height: 44px; min-width: 44px; }
+}
+/* Rule 5: a visible focus ring on every button, link and field when moving with Tab; reads on light and dark backgrounds */
+html :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--jz-bright, #0A74C9); outline-offset: 2px; }
+/* Rule 3: one filled button in a row of actions. Beside the main action, Reject / Delete is an outline button in its own red. */
+html :is(.row, .cell-actions, .modal-foot, .dlg-f, .bar, .actions):has(> :is(.btn-primary, .btn-ok, .btn-success)) > :is(.btn-bad, .btn-danger) {
+  background: transparent; box-shadow: none; color: var(--bad, var(--danger, var(--jz-red, #DC0505))); border-color: currentColor; }
