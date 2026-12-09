@@ -348,7 +348,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     if (!me) return;
     if (!myPortals) myPortals = await portalsOnce();
     // each portal's own bell list (saved by that portal, 036) plus the live list of steps waiting for me (035)
-    const [live, saved, hr, hub, reads] = await Promise.all([sb.rpc("core_my_inbox"), sb.rpc("core_bell_all"), sb.rpc("hr_inbox"), sb.rpc("hub_inbox"), sb.rpc("core_inbox_reads")]);   // HR keeps its own list (portals/hr.sql)
+    const [live, saved, hr, hub, reads, nm] = await Promise.all([sb.rpc("core_my_inbox"), sb.rpc("core_bell_all"), sb.rpc("hr_inbox"), sb.rpc("hub_inbox"), sb.rpc("core_inbox_reads"), sb.rpc("core_notif_mine", { p_seen: !!(panel && panel.isConnected) })]);   // HR keeps its own list (portals/hr.sql)
     if (live.error && saved.error) return;
     inboxLoaded = true;
     if (!hr.error && Array.isArray(hr.data)) live.data = (Array.isArray(live.data) ? live.data : []).concat(hr.data);
@@ -368,6 +368,10 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     });
     // newest first, whatever portal or kind it is (asked 2026-11-11); items without a time go last
     const ts = n => Date.parse(n.at) || 0; inbox.sort((x, y) => ts(y) - ts(x));
+    // the database's record (072): due time and escalation of my steps, and the steps escalated to me. Bell open = seen.
+    srv = new Map(); const rec = !nm.error && nm.data || {};
+    (rec.mine || []).forEach(x => srv.set(x.k, x));
+    (rec.up || []).forEach(u => { if (has(u.portal)) inbox.push({ key: u.k, keys: [u.k], up: true, read: true, portal: u.portal, owner: u.owner, due: u.due, at: u.at, title: "Escalated: follow up · " + u.ref, body: "Waiting for " + u.owner, open: "#track=" + u.ref }); });
     inbox.forEach(n => { n.f = facts(n); });
     const cur = here();
     // pushed: the server sends these to this device itself (071), so a page in the background does not ring them twice
@@ -394,6 +398,9 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
     if (w) { f.since = now - w[2] * 36e5; f.due = f.since + esc[1] * 36e5; }
     else if (f.tab === "act") f.due = K[1] === "checklist" ? pkAt(/^\d{4}-\d\d-\d\d$/.test(n.body || "") ? n.body : pkDay(t || now), 18)
       : /^tov\|/.test(k) && t ? t : t && !/^tdt\|/.test(k) ? t + K[2] * 36e5 : (f.allDay = true, pkAt(pkDay(now), 23) + 3599e3);   // no time of its own, or a task due today: by the end of today
+    const sv = srv.get(k) || srv.get(k.replace(/\|$/, ""));
+    if (n.up) Object.assign(f, { owner: n.owner, type: "up|" + n.portal, one: ("escalated " + pn + " step").replace("  ", " "), btn: "View", esc: true, since: t, due: Date.parse(n.due) || now });
+    else if (sv && f.tab === "act") { f.due = Date.parse(sv.due) || f.due; f.allDay = false; f.esc = sv.esc > 0; }
     f.state = f.tab === "info" ? "info" : !f.due ? "ok" : f.due < now ? "late" : pkDay(f.due) === pkDay(now) ? "today" : "ok";
     return f;
   }
@@ -404,7 +411,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   // the bell number is "my action" only; overdue and escalated ride along for the strip
   function counts() { const a = inbox.filter(n => n.f && n.f.tab === "act"), late = a.filter(n => n.f.state === "late").length;
     return { count: a.length, overdue: late, today: late + a.filter(n => n.f.state === "today").length, escalated: inbox.filter(n => n.f && n.f.esc).length }; }
-  let strip = null;
+  let strip = null, srv = new Map();
   function tell() {
     const c = counts(); document.dispatchEvent(new CustomEvent("akf-inbox", { detail: c }));
     // "My pending today 3 · Overdue 1 · Escalated 0" beside the bell, on the main page and in every portal; red while anything is overdue
@@ -452,7 +459,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   function card(n, small) {
     const f = n.f, c = el("div", (small ? "akd-s " : "akd-c ") + f.state + (f.tab === "info" && n.read ? " read" : "")), now = Date.now();
     const when = n.at && ago(n.at) ? (ago(n.at) === "now" ? "Just now" : ago(n.at) + " ago") : "";
-    const meta = f.tab === "info" ? [when] : [small ? "" : "Owner: " + (f.owner || "You"), dueText(f), f.since ? "Pending for " + span(now - f.since) : ""];
+    const meta = f.tab === "info" ? [when] : [small ? "" : "Owner: " + (f.owner || "You"), dueText(f), f.since ? "Pending for " + span(now - f.since) : "", f.esc && f.tab === "act" && !n.up ? "Escalated" : ""];
     const b = el("button", "akd-btn" + (f.tab === "act" && !small ? "" : " ghost"), f.tab === "act" && !small ? f.btn : "View"); b.type = "button"; b.onclick = () => go(n);
     const t = el("div", "akd-t"); t.append(el("b", "", small ? String(n.title || "").split(" · ").pop() : n.title || "Notification"), n.body ? el("span", "akd-in-b", n.body) : "", el("span", "akd-m", meta.filter(Boolean).join(" · ")));
     c.append(t, b); return c;
