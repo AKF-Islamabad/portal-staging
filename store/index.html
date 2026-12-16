@@ -7,7 +7,7 @@
 <style>.side-home{display:block;font-size:11px;font-weight:700;color:var(--brand-2);text-decoration:none;margin-top:2px}</style>
 <!-- Content-Security-Policy: the page may only load code from itself and jsDelivr, and may only send data to Supabase and
      (when the AI assistant is switched to Gemini) Google's Gemini API. An injected script could not post data anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-Ovsc7wZc/kr+SZM6+f5RJiXPE+JkAT02qS624mh6cBQ=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-c2QJ1yIbMY18XBEVF5mqUGr6igq6hXZfnAllMKytliU='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-Ovsc7wZc/kr+SZM6+f5RJiXPE+JkAT02qS624mh6cBQ=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-4Yqts73NeWl3tyaxFgUpm6zV5Hgj8asy02hHcyl0Dis='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="../fonts/manrope.css">
 <link rel="icon" href="../icon.jpg">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -1055,17 +1055,11 @@ table.tk-eg tr.sum td{border-top:2px solid var(--line);padding-top:6px}
 .mef-sign>b{font-size:var(--jz-fs-help, 12px);font-weight:900;letter-spacing:.04em;text-transform:uppercase}
 .mef-signed{display:flex;align-items:center;gap:5px;font-size:var(--jz-fs-help, 12px);font-weight:800;color:#0F8A5F;flex-wrap:wrap}.mef-signed svg{width:13px;height:13px}.mef-signed small{color:#71717a;font-weight:600}
 .mef-line{border-top:1px solid #3f3f46;padding-top:5px;font-size:var(--jz-fs-help, 12px);font-weight:600;margin-top:6px}
-/* one-page task sheet and the approvals table on paper (asked 2026-12-16) */
-/* not .tk-mef: .modal:has(.tk-mef) forces a screen width that stops the page-fit */
-.mef1{--mb:#0091D5;background:#fff;color:#18181b;font-size:12px;line-height:1.25}.mef1 *,.mef-appr *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.mef1 table,.mef-appr{width:100%;border-collapse:collapse;margin:0}
-.mef1 th,.mef1 td,.mef-appr th,.mef-appr td{border:1px solid #a1a1aa;padding:2px 6px;text-align:left;vertical-align:top;font-size:12px;line-height:1.25;color:#18181b;overflow-wrap:anywhere}
-.mef1 th,.mef-appr th{background:#E3F2FD;color:#0D47A1;font-weight:800}
-.mef1-info th{width:15%;white-space:nowrap}.mef1-info td{width:35%;font-weight:600}
-.mef1-h{display:flex;justify-content:space-between;gap:10px;margin:8px 0 3px;font-weight:900;font-size:13px;color:#0D47A1}
-.mef1-t{table-layout:fixed}.mef1-t .sec td{background:#f4f4f5;font-weight:900;letter-spacing:.04em}.mef1-t .c{text-align:center;white-space:nowrap;padding-left:2px;padding-right:2px}
-.mef1 .bx{display:inline-block;width:13px;height:13px;border:1.5px solid #18181b;line-height:11px;font-size:11px;font-weight:900;text-align:center}
-.mef-appr td{width:25%}.mef-appr td b{display:block}.mef1-note{font-size:11px;color:#52525b;margin:4px 0}
+/* the one-page print (.mef-p1): the frame is A4-narrow, so the phone layout would apply; these rows keep the form look */
+.mef-p1 .mef-row{grid-template-columns:repeat(12,minmax(0,1fr))!important}.mef-p1 .mef-row .w5,.mef-p1 .mef-row .w6{grid-column:span 12!important}.mef-p1 .r1 .w2,.mef-p1 .r1 .w3{grid-column:span 4!important}.mef-p1 .r2 .w3{grid-column:span 6!important}
+/* less air on paper, so a long list shrinks less */
+.mef-p1 .mef-todo{gap:4px;padding:6px 8px}.mef-p1 .mef-todo ol,.mef-p1 .mef-todo-sec{gap:2px}.mef-p1 .mef-todo li{padding:1px 8px}.mef-p1 .tk-evassigned{padding:0 8px}.mef-p1 .mef-head{padding:4px 12px}.mef-p1 .mef-head>img{width:60px;height:60px}.mef-p1 .mef-iso img{height:44px}.mef-p1 .mef-f{min-height:26px}.mef-p1 .mef-apprs{margin-top:6px!important}
+.mef-p1 *,.mef-apprs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .mef-foot{text-align:center;font-size:var(--jz-fs-help, 12px);color:#71717a;padding:5px;background:#fbfbfb}
 @media (max-width:760px){.mef-row{grid-template-columns:minmax(0,1fr)}.mef-row>*{grid-column:auto!important}.mef-signs{grid-template-columns:repeat(2,minmax(0,1fr))}.mef-sign:nth-child(3){border-left:0}.mef-head>img{width:56px;height:56px}.mef-iso img{height:40px}.mef-titles b{font-size:var(--jz-fs-body, 14px)}}
 @media print{.tk-mef{border:0;font-size:var(--jz-fs-help, 12px)}.tk-mef .mef-grid{min-width:0;grid-template-columns:18px minmax(0,1fr) 70px 110px!important;padding:3px 6px}.tk-mef .mef-sections{gap:5px;padding:5px}.tk-mef .mef-add textarea{height:70px}}
@@ -4397,10 +4391,12 @@ const Card = ({title,desc,right,children,cls=""}) => html`<section class=${"card
 /* ---------- Print only the open area ----------
    The chosen node is cloned into #print-root and only that is printed.
    With a dialog open, the dialog is printed; otherwise the current page (no sidebar). */
+const keepSel=(from,to)=>{ const b=to.querySelectorAll("select"); from.querySelectorAll("select").forEach((x,i)=>{ if(!b[i]) return; [...b[i].options].forEach((o,j)=>j===x.selectedIndex?o.setAttribute("selected",""):o.removeAttribute("selected"));
+  if(x.selectedIndex<0) b[i].prepend(new Option("","",true,true)); }); };   // nothing chosen stays empty, not the first name
 function printNode(node,part1){
   if(!node){ window.print(); return; }
   let root=document.getElementById("print-root"); if(!root){ root=document.createElement("div"); root.id="print-root"; document.body.appendChild(root); }
-  const clone=node.cloneNode(true); clone.querySelectorAll(".no-print,.modal-f,.card-print,.close"+(part1?",.p2":"")).forEach(n=>n.remove());
+  const clone=node.cloneNode(true); keepSel(node,clone); clone.querySelectorAll(".no-print,.modal-f,.card-print,.close"+(part1?",.p2":"")).forEach(n=>n.remove());
   if(part1){ const h=document.createElement("p"); h.style.cssText="font-weight:700;margin:6px 0"; h.textContent="Part 1 of 2: request and approvals, up to the final approval (for the payment file)"; const b=clone.querySelector(".modal-b"); if(b) b.prepend(h); }
   node.querySelectorAll("canvas").forEach((c,i)=>{ const cc=clone.querySelectorAll("canvas")[i]; if(cc){ const img=document.createElement("img"); img.src=c.toDataURL(); img.style.maxWidth="100%"; cc.replaceWith(img); } });
   root.innerHTML=""; root.appendChild(clone); document.body.classList.add("printing-area");
@@ -4454,7 +4450,7 @@ async function printReq(modal,part1,name,label){   // label: the line under the 
   await Promise.all(waits); try{ await d.fonts.ready; }catch(e){}
   await Promise.all([...d.images].map(i=>i.complete?0:new Promise(r=>{ i.onload=i.onerror=r; setTimeout(r,3000); })));
   /* shrink each part until it is one page tall: a wider box at a smaller zoom keeps the page full width */
-  pages.forEach(([pg,m])=>{ const tall=z=>{ m.style.zoom=z; m.style.width=(W/z)+"px"; return pg.getBoundingClientRect().height; }; tall(fitPage(tall,H)); pg.style.height=H+"px"; });
+  pages.forEach(([pg,m])=>{ const tall=z=>{ m.style.zoom=z; m.style.setProperty("width",(W/z)+"px","important"); return pg.getBoundingClientRect().height; }; tall(fitPage(tall,H)); pg.style.height=H+"px"; });
   const t0=document.title; document.title=name; let over=false;
   const done=()=>{ if(over) return; over=true; document.title=t0; setTimeout(()=>f.remove(),500); };
   f.contentWindow.addEventListener("afterprint",done); window.addEventListener("focus",()=>setTimeout(done,1500),{once:true});
@@ -8539,30 +8535,11 @@ function EventModal({ekey,tab,setTab,state,user,A,open,onClose,onCreated,openNew
     if(editable&&!A.eSave(orig.key,fields(),true)) return;
     A.tCreate({...(todo.length>1?taskOfMany(todo):taskOf(todo[0])),assigneeId:p.id,dept:tUDept(p),recurring:"none"}); };
   const printForm=()=>{ const n=document.querySelector(".tk-mef"); if(n) printNode(n); else window.print(); };
-  /* approvals as the system recorded them: the name and the date, no signature boxes */
-  const appr=()=>html`<table class="mef-appr"><tr>${evSteps().map(st=>html`<th>${st.label} (${st.who})</th>`)}</tr>
-    <tr>${evSteps().map(st=>{ const a=(orig.approvals||{})[st.id]; return html`<td>${a?html`<b>${tName(state,a.who)}</b>${fmtD(a.at)}`:"Pending"}</td>`; })}</tr></table>
-    <div class="mef1-note">Status: <b>${label}</b>${orig.status==="cancelled"&&orig.cancel?` · cancelled by ${orig.cancel.name}: ${orig.cancel.reason}`:""} · Approvals are recorded in the ERP under each person's own sign-in. · Printed ${fmtDT(new Date())} by ${user.name}</div>`;
-  /* ONE page for the people doing the work: only the ticked items, who has each one and its state, then the approvals (asked 2026-12-16) */
-  const isDone=k=>{ const t=et.find(t=>tCovers(t,k)); return !!t&&(t.stage==="06"||!!(tSubOf(t,k)||{}).done); };
-  const sheet=()=>{ let n=0; return html`<div class="mef1">
-    <div class="mef-head"><img src=${EV_LOGO} alt="Alkhidmat logo"/><div class="mef-titles"><b>ALKHIDMAT FOUNDATION ISLAMABAD REGION</b><span>EVENT TASK SHEET</span><small>${orig.id}</small></div><div class="mef-iso"><img src=${EV_ISO} alt="PCP ISO"/><small>ISO Certificate # PAK15.1293-U</small></div></div>
-    <div class="mef-rule"/>
-    <table class="mef1-info" style="margin-top:8px"><tr><th>Event title</th><td>${d.title}</td><th>Date and time</th><td>${d.date?fmtD(d.date):"—"} · ${(EVENT_TIMES.find(t=>t[0]===d.time)||[])[1]||d.time||"—"}</td></tr>
-      <tr><th>Venue</th><td>${d.venue||"—"}</td><th>Type</th><td>${d.types.map(t=>t==="Other"?d.otherType||"Other":t).join(", ")||"—"}</td></tr>
-      <tr><th>Coordinator</th><td>${tName(state,d.coordinator)}</td><th>Expected audience</th><td>${d.expected||"—"}</td></tr>
-      ${d.topic&&html`<tr><th>Topic</th><td colspan="3">${d.topic}</td></tr>`}</table>
-    <div class="mef1-h"><span>Tasks to be done (${sel.length})</span><span>${sel.filter(isDone).length} of ${sel.length} done${noTask.length?` · ${noTask.length} not assigned yet`:""}</span></div>
-    <table class="mef1-t"><tr><th class="c" style="width:4%">#</th><th>Task</th><th style="width:22%">Qty / remarks</th><th style="width:21%">Assigned to</th><th style="width:11%">State</th><th class="c" style="width:6%">Done</th></tr>
-      ${EV_SECTIONS.map(sec=>{ const ks=sec.items.map((_,i)=>sec.id+"_"+i).filter(k=>(d.checklist[k]||{}).checked); if(!ks.length) return "";
-        return html`<tr class="sec"><td colspan="6">${sec.short}</td></tr>${ks.map(k=>{ const c=item(k); const def=tEvItemDef(k).item; const task=et.find(t=>tCovers(t,k));
-          return html`<tr><td class="c">${++n}</td><td><b>${tEvItemText(k,c)}${def&&def.isCollab&&d.collab?": "+d.collab:""}</b></td><td>${[c.qty,c.remarks].filter(Boolean).join(" · ")||"—"}</td><td>${task?tName(state,task.assigneeId):"Not assigned"}</td><td>${task?tItemState(task,k):"—"}</td><td class="c"><span class="bx">${isDone(k)?"✓":""}</span></td></tr>`; })}`; })}
-      ${!sel.length&&html`<tr><td colspan="6">No item is ticked on this event.</td></tr>`}</table>
-    ${(d.additional||"").trim()&&html`<div class="mef-todo-add" style="margin-top:6px"><b>Also asked (special requirements): </b>${d.additional}</div>`}
-    <div class="mef1-h"><span>Approvals</span></div>${appr()}
-    <div class="mef-foot">Pakistan Centre for Philanthropy Certified | ISO 9001 | Bureau Veritas | UKAS Management Systems</div>
-  </div>`; };
-  const printSheet=()=>{ const box=document.createElement("div"); render(html`<div class="modal-b">${sheet()}</div>`,box); printReq(box,true,printName(`${orig.id} ${d.title} tasks and approvals`),""); };
+  /* ONE page: the form as on screen down to "Tasks to be done" (who has each item and its state), then the approvals; the 36-row sections are left out (asked 2026-12-16) */
+  const printSheet=()=>{ const n=document.querySelector(".tk-mef"); if(!n) return; const c=n.cloneNode(true); keepSel(n,c); c.classList.add("mef-p1");
+    c.querySelectorAll(".mef-sections,.mef-add,.mef-f select[title]").forEach(x=>x.remove());
+    const box=document.createElement("div"), b=document.createElement("div"); b.className="modal-b"; b.appendChild(c); box.appendChild(b);
+    printReq(box,true,printName(`${orig.id} ${d.title} tasks`),""); };
   const Chk=({on})=>html`<span class=${"mef-box"+(on?" on":"")}>${on&&html`<${Icon} name="check"/>`}</span>`;
 
   const form=html`<div class="tk-mef">
@@ -8591,7 +8568,7 @@ function EventModal({ekey,tab,setTab,state,user,A,open,onClose,onCreated,openNew
         ${EV_SECTIONS.map(sec=>{ const ks=sec.items.map((_,i)=>sec.id+"_"+i).filter(k=>(d.checklist[k]||{}).checked); if(!ks.length) return "";
           return html`<div class="mef-todo-sec"><em style=${"background:"+sec.color}>${sec.short}</em><ol>${ks.map(k=>{ const c=item(k); const def=tEvItemDef(k).item; const task=et.find(t=>tCovers(t,k));
             return html`<li class=${isNew?"":task?"given":"need"}><span><b>${tEvItemText(k,c)}${def&&def.isCollab&&d.collab?": "+d.collab:""}</b>${c.qty?" · Qty / Req: "+c.qty:""}${c.remarks?" · "+c.remarks:""}</span>
-              ${!isNew&&(task?html`<button type="button" class="tk-evassigned no-print" title=${task.title} onClick=${()=>{ onClose(); open(task.key); }}><${Icon} name=${task.stage==="06"?"check":"user"}/>${tName(state,task.assigneeId)} · ${tItemState(task,k)}</button>`
+              ${!isNew&&(task?html`<button type="button" class="tk-evassigned" title=${task.title} onClick=${()=>{ onClose(); open(task.key); }}><${Icon} name=${task.stage==="06"?"check":"user"}/>${tName(state,task.assigneeId)} · ${tItemState(task,k)}</button>`
                 :html`<span class="mef-need">Not assigned</span>${canAssign&&html`<button type="button" class="btn btn-primary btn-sm no-print" onClick=${()=>assign(k)}><${Icon} name="user"/>Assign</button>`}`)}</li>`; })}</ol></div>`; })}
         ${(d.additional||"").trim()&&html`<div class="mef-todo-add"><b>Also asked (special requirements): </b>${d.additional}</div>`}
       </div>`}</div>
@@ -8612,11 +8589,10 @@ function EventModal({ekey,tab,setTab,state,user,A,open,onClose,onCreated,openNew
         </div>`; })}</div></div>`)}</div>
     <div class="mef-add"><div class="mef-sec-h dark"><span><i/>6. ADDITIONAL / SPECIAL REQUIREMENTS</span><small>ONE BIG SPACE</small></div>
       <textarea value=${d.additional} disabled=${dis} placeholder="Write any department-specific extra requirements here if not covered above..." onInput=${e=>set("additional",e.target.value)}/></div>
-    <div class="row wrap no-print" style="gap:8px;margin:12px 0 4px">${evSteps().map(st=>{ const a=!isNew&&(orig.approvals||{})[st.id]; const can=!isNew&&TR.canSignEvent(orig,st.id,user);   /* approvals are recorded in the system: no signature boxes on the form */
+    <div class="row wrap mef-apprs" style="gap:8px;margin:12px 8px 4px">${evSteps().map(st=>{ const a=!isNew&&(orig.approvals||{})[st.id]; const can=!isNew&&TR.canSignEvent(orig,st.id,user);   /* approvals are recorded in the system: no signature boxes on the form */
       return html`<${Tag} tone=${a?"ok":"neutral"}>${st.label} ${st.who}: ${a?tName(state,a.who)+" · "+fmtD(a.at):"pending"}</${Tag}>
-        ${!a&&st.id==="requested"&&!isNew&&orig.status==="draft"&&editable?html`<button type="button" class="btn btn-primary btn-sm" onClick=${()=>A.eSubmit(orig.key,fields())}><${Icon} name="send"/>Send for approval</button>`:""}
-        ${!a&&can?html`<button type="button" class="btn btn-primary btn-sm" onClick=${()=>A.eSign(orig.key,st.id)}><${Icon} name="approve"/>Sign</button>`:""}`; })}</div>
-    ${!isNew&&html`<div class="print-only" style="margin:8px">${appr()}</div>`}
+        ${!a&&st.id==="requested"&&!isNew&&orig.status==="draft"&&editable?html`<button type="button" class="btn btn-primary btn-sm no-print" onClick=${()=>A.eSubmit(orig.key,fields())}><${Icon} name="send"/>Send for approval</button>`:""}
+        ${!a&&can?html`<button type="button" class="btn btn-primary btn-sm no-print" onClick=${()=>A.eSign(orig.key,st.id)}><${Icon} name="approve"/>Sign</button>`:""}`; })}</div>
     <div class="mef-foot">Pakistan Centre for Philanthropy Certified | ISO 9001 | Bureau Veritas | UKAS Management Systems</div>
   </div>`;
 
@@ -8627,7 +8603,7 @@ function EventModal({ekey,tab,setTab,state,user,A,open,onClose,onCreated,openNew
   const curTab=isNew?"form":(tab==="tasks"?"tasks":"form");
   const footer=html`<div class="tk-moves">
     ${!isNew&&canAssign&&html`<button class="btn btn-ghost" onClick=${()=>assign("")}><${Icon} name="user"/>Assign task</button>`}
-    ${!isNew&&html`<button class="btn btn-ghost" title="One page: the ticked items, who has each one, and the approvals" onClick=${printSheet}><${Icon} name="print"/>Print one page</button><button class="btn btn-ghost" onClick=${printForm}><${Icon} name="print"/>Print full form</button>`}
+    ${!isNew&&html`<button class="btn btn-ghost" title="One page: the event details, the tasks to be done with who has each one, and the approvals" onClick=${printSheet}><${Icon} name="print"/>Print one page</button><button class="btn btn-ghost" onClick=${printForm}><${Icon} name="print"/>Print full form</button>`}
     ${!isNew&&editable&&orig.status==="approved"&&orig.date<=tToday()&&html`<button class="btn btn-ok" onClick=${()=>A.eStatus(orig.key,"completed")}><${Icon} name="check"/>Mark completed</button>`}
     ${!isNew&&TR.canCancelEvent(orig,user)&&!["cancelled","completed"].includes(orig.status)&&html`<button class="btn btn-ghost" onClick=${()=>{ const why=prompt("Why is this event cancelled? (required)\nIts open tasks will be cancelled too.");
       if(why===null) return; if(why.trim().length<5){ tToast("Please fill the reason for cancelling (at least 5 letters).","bad"); return; } A.eStatus(orig.key,"cancelled",why); }}><${Icon} name="x"/>Cancel event</button>`}
