@@ -7,7 +7,7 @@
 <style>.side-home{display:block;font-size:11px;font-weight:700;color:var(--brand-2);text-decoration:none;margin-top:2px}</style>
 <!-- Content-Security-Policy: the page may only load code from itself and jsDelivr, and may only send data to Supabase and
      (when the AI assistant is switched to Gemini) Google's Gemini API. An injected script could not post data anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-YXNnLy3rU5l8aExwIZN95s1DnkAtUoTXie8/C6zFAxI='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-hCClUJApoLVq0afl8iaD988ochIzm/6IrQDifdcDC+8='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="../fonts/manrope.css">
 <link rel="icon" href="../icon.jpg">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -4412,7 +4412,12 @@ const Card = ({title,desc,right,children,cls=""}) => html`<section class=${"card
    With a dialog open, the dialog is printed; otherwise the current page (no sidebar). */
 const keepSel=(from,to)=>{ const b=to.querySelectorAll("select"); from.querySelectorAll("select").forEach((x,i)=>{ if(!b[i]) return; [...b[i].options].forEach((o,j)=>j===x.selectedIndex?o.setAttribute("selected",""):o.removeAttribute("selected"));
   if(x.selectedIndex<0) b[i].prepend(new Option("","",true,true)); }); };   // nothing chosen stays empty, not the first name
+/* 080: an auditor's actions are recorded by the database (auditor_log does nothing for anyone else): which record was
+   opened, which file, which PDF, what was searched. The address and the browser are taken by the database itself. */
+let AUD_ON=false, AUD_REC="";
+const audLog=(a,r)=>{ if(!AUD_ON||!SB_MODE) return; try{ sb.rpc("auditor_log",{p_action:a,p_record:String(r||"").slice(0,200)}).then(()=>{},()=>{}); }catch(e){} };
 function printNode(node,part1){
+  audLog("DOWNLOAD_PDF",AUD_REC||document.title);
   if(!node){ window.print(); return; }
   let root=document.getElementById("print-root"); if(!root){ root=document.createElement("div"); root.id="print-root"; document.body.appendChild(root); }
   const clone=node.cloneNode(true); keepSel(node,clone); clone.querySelectorAll(".no-print,.modal-f,.card-print,.close"+(part1?",.p2":"")).forEach(n=>n.remove());
@@ -4753,6 +4758,7 @@ const hasMark=(c,r)=>fileVals(c,r).some(isMark);
 const backupJson=async state=>JSON.stringify(SB_MODE?await DB.load(true,true):state);
 function openStoredFile(u,name){
   if(isMark(u)){ (window.__akfFile?window.__akfFile(u):Promise.resolve(null)).then(v=>{ if(v&&!isMark(v)) openStoredFile(v,name); else window.__toast&&window.__toast("The file is still loading. Try again in a moment.","bad"); }); return; }
+  audLog("VIEW_ATTACHMENT",(AUD_REC?AUD_REC+" · ":"")+(name||"file"));
   const s=String(u||"");
   if(!/^data:/i.test(s)){ const x=safeUrl(s); if(x!=="about:blank") window.open(x,"_blank","noopener"); else window.__toast&&window.__toast("This file could not be opened.","bad"); return; }
   try{
@@ -6403,9 +6409,26 @@ function StockDocModal({id,state,onClose}){
 /* Reports dashboard. Sections by role: Super Admin / management see all;
    Admin Officer sees Procurement + Vendors & RFQ; Store Officer sees Store.
    Every chart shows values on hover and filters the register below when clicked. */
+/* 080: Reports → Auditor Activity Log. Read from the database, which gives it only to the President and the Manager Admin & HR */
+function AuditorLog(){
+  const [f,setF]=useState({from:"",to:"",rec:""}); const [rows,setRows]=useState(null); const [err,setErr]=useState(""); const [busy,setBusy]=useState(false);
+  const load=async()=>{ setBusy(true); setErr(""); try{ const { data, error } = await sb.rpc("auditor_log_list",{p_from:f.from||null,p_to:f.to||null,p_record:f.rec.trim()}); if(error) throw error; setRows(data||[]); }catch(e){ setRows([]); setErr(errRef(e,"The log could not be read")); } setBusy(false); };
+  useEffect(()=>{ load(); },[]);
+  const LBL={LOGIN:"Signed in",LOGOUT:"Signed out",VIEW_VOUCHER:"Opened a record",VIEW_ATTACHMENT:"Opened a file",DOWNLOAD_PDF:"Printed / saved PDF",SEARCH:"Searched",FAILED_LOGIN:"Failed sign-in"};
+  return html`<${Card} title="Auditor Activity Log" desc=${rows?`${rows.length} entr${rows.length===1?"y":"ies"}${rows.length>=2000?" (the newest 2,000)":""} · cannot be changed or deleted by anyone`:"Loading…"}><div class="stack">
+    <div class="toolbar filters"><${Field} label="From"><input class="input" type="date" value=${f.from} onInput=${e=>setF(x=>({...x,from:e.target.value}))}/><//><${Field} label="To"><input class="input" type="date" value=${f.to} onInput=${e=>setF(x=>({...x,to:e.target.value}))}/><//>
+      <${Field} label="Voucher / record no."><input class="input" value=${f.rec} maxlength="60" placeholder="AKF-MR-2026-0014" onInput=${e=>setF(x=>({...x,rec:e.target.value}))} onKeyDown=${e=>{ if(e.key==="Enter") load(); }}/><//>
+      <button class="btn btn-primary btn-sm" style="align-self:end" disabled=${busy} onClick=${load}><${Icon} name="refresh"/>${busy?"Loading…":"Show"}</button></div>
+    ${err&&html`<div class="notice notice-warn"><${Icon} name="alert"/><span>${err}</span></div>`}
+    ${rows&&!rows.length&&!err&&html`<div class="sm muted">No auditor activity in this period.</div>`}
+    ${rows&&rows.length>0&&html`<div class="tbl-wrap"><table class="tbl" style="min-width:820px"><thead><tr><th>Date and time</th><th>Auditor</th><th>Action</th><th>Record</th><th>IP address</th><th>Device / browser</th></tr></thead><tbody>
+      ${rows.map(x=>html`<tr><td class="sm nowrap">${fmtDT(x.date_time)}</td><td class="sm">${x.username}</td><td><b class="sm">${LBL[x.action]||x.action}</b><div class="xs faint">${x.action}</div></td><td class="sm">${x.record_id||"—"}</td><td class="sm nowrap">${x.ip_address||"—"}</td><td class="xs muted" style="max-width:280px">${x.device||"—"}</td></tr>`)}
+    </tbody></table></div>`}</div><//>`;
+}
 function Reports({state,user,A,openReq,openDoc}){
   const r=user.role, readOnly=READ_ONLY_ROLES.includes(r), mark=canMarkKeep(user)&&!!A;
   const sections=r==="admin_officer"?[["proc","Procurement"],["vend","Vendors & RFQ"],["store","Store"]]:r==="store_officer"?[["store","Store"]]:[["proc","Procurement"],["vend","Vendors & RFQ"],["store","Store"]];
+  if(SB_MODE&&["president","manager_hr"].includes(r)) sections.push(["aud","Auditor Activity Log"]);   // 080: only these two roles (the database refuses everyone else)
   const [sec,setSec]=useState(sections[0][0]);
   const blankF={from:"",to:"",dept:"all",status:"all",vendor:"all",cat:"all",store:"all",month:"",docType:"all"};
   const [f,setF]=useState(blankF); const set=(k,v)=>setF(x=>({...x,[k]:x[k]===v?blankF[k]:v}));
@@ -6458,9 +6481,10 @@ function Reports({state,user,A,openReq,openDoc}){
   const dlXLSX=async()=>{ try{ await loadScript(XLSX_URL); const t=table(); const ws=XLSX.utils.aoa_to_sheet([t.head,...t.rows]); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,t.name); XLSX.writeFile(wb,`AKF-${t.name}-report-${nowISO().slice(0,10)}.xlsx`); }catch(e){ window.__toast&&window.__toast(e.message,"bad"); } };
   const active=Object.entries(f).filter(([k,v])=>v&&v!=="all");
   const sel=(k,opts,all)=>html`<select class="select" value=${f[k]} onChange=${e=>setF(x=>({...x,[k]:e.target.value}))}><option value="all">${all}</option>${opts.map(([v,l])=>html`<option value=${v}>${l}</option>`)}</select>`;
+  if(sec==="aud") return html`<div class="stack page-body" style="gap:16px"><div class="row between wrap"><div class="seg">${sections.map(([k,l])=>html`<button class=${sec===k?"active":""} onClick=${()=>setSec(k)}>${l}</button>`)}</div></div><${AuditorLog}/></div>`;
   return html`<div class="stack page-body" style="gap:16px">
     <div class="row between wrap"><div class="seg">${sections.map(([k,l])=>html`<button class=${sec===k?"active":""} onClick=${()=>setSec(k)}>${l}</button>`)}</div>
-      <div class="row wrap"><button class="btn btn-ghost" onClick=${dlXLSX}><${Icon} name="download"/>Excel</button><button class="btn btn-ghost" onClick=${dlCSV}><${Icon} name="download"/>CSV</button><button class="btn btn-ghost" onClick=${printOpenArea}><${Icon} name="print"/>Print report</button></div></div>
+      <div class="row wrap">${!user.auditor&&html`<button class="btn btn-ghost" onClick=${dlXLSX}><${Icon} name="download"/>Excel</button><button class="btn btn-ghost" onClick=${dlCSV}><${Icon} name="download"/>CSV</button>`}<button class="btn btn-ghost" onClick=${printOpenArea}><${Icon} name="print"/>Print report</button></div></div>
     <div class="card"><div class="card-b"><div class="toolbar filters">
       <${Field} label="From"><input class="input" type="date" value=${f.from} onInput=${e=>setF(x=>({...x,from:e.target.value}))}/><//><${Field} label="To"><input class="input" type="date" value=${f.to} onInput=${e=>setF(x=>({...x,to:e.target.value}))}/><//>
       ${sec!=="store"&&html`<${Field} label="Department">${sel("dept",depts.map(d=>[d,d]),"All departments")}<//><${Field} label="Status">${sel("status",[["Completed","Completed"],["In progress","In progress"],["Rejected / cancelled","Rejected / cancelled"]],"All statuses")}<//>`}
@@ -7131,10 +7155,13 @@ function App(){
     const k=c+"/"+id; return hyd.current[k]||(hyd.current[k]=(async()=>{ try{ await saving.current; const d=await DB.row(c,id);
         if(d){ if(c==="requests") migrateRequest(d); const st=stateRef.current; const next={...st,[c]:st[c].map(x=>x&&x.id===id?d:x)}; if(c==="rfqs") normalizeVendorQuotes(next); stateRef.current=next; setState(next); } }
       catch(e){ console.warn("[files]",e&&e.message); } finally{ delete hyd.current[k]; } })()); };
-  const hydrateDoc=id=>{ const st=stateRef.current; const r=(st.requests||[]).find(x=>x&&x.id===id); if(r){ hydrate("requests",id); if(r.links&&r.links.rfq) hydrate("rfqs",r.links.rfq); } else if((st.rfqs||[]).some(x=>x&&x.id===id)) hydrate("rfqs",id); };
+  const hydrateDoc=id=>{ AUD_REC=String(id||""); audLog("VIEW_VOUCHER",id); const st=stateRef.current; const r=(st.requests||[]).find(x=>x&&x.id===id); if(r){ hydrate("requests",id); if(r.links&&r.links.rfq) hydrate("rfqs",r.links.rfq); } else if((st.rfqs||[]).some(x=>x&&x.id===id)) hydrate("rfqs",id); };
   window.__akfFile=async mark=>{ for(const c of ["requests","rfqs"]){ const row=(stateRef.current[c]||[]).find(x=>x&&fileVals(c,x).includes(mark)); if(!row) continue;
       const i=fileVals(c,row).indexOf(mark); await hydrate(c,row.id); const now=(stateRef.current[c]||[]).find(x=>x&&x.id===row.id); return now?fileVals(c,now)[i]:null; } return null; };
   const openReq=id=>{ hydrateDoc(id); setModal({kind:"req",id}); };
+  useEffect(()=>{ AUD_ON=!!(user&&user.auditor); if(!AUD_ON) return;   // every search box: the words are recorded when the person leaves the box or presses Enter
+    const on=e=>{ const t=e.target; if(t&&t.matches&&t.matches('input[type="search"],input[placeholder^="Search"],input[aria-label^="Search"]')&&String(t.value||"").trim()) audLog("SEARCH",t.value.trim()); };
+    document.addEventListener("change",on,true); return ()=>document.removeEventListener("change",on,true); },[user&&user.auditor]);
   const openDoc=(id,kind)=>{ if(/^AKF-(MR|SR)-/.test(id)) return openReq(id); hydrateDoc(id); if(kind==="stock"||/^AKF-ISB-/.test(id)) { setModal({kind:"stock",id}); return; } setModal({kind:"doc",id}); };
 
   if(!user&&EMBED_TASK) tellHome("fail");

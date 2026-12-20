@@ -320,7 +320,7 @@ window.AKF_shrinkImage = async function (file, maxSide = 1600, quality = 0.75, l
   window.AKF_DESK = { turnOn: () => turnOn(), isOn: () => "Notification" in window && Notification.permission === "granted",
     portals: () => portalsOnce().then(d => d || []),   // for the Jazba rail on portals
     /* Sign out from the top strip, for a portal with no sign-out button of its own: this device only, then the main page */
-    signOut: async () => { if (window.AKF_DRAFT) AKF_DRAFT.clear(); try { sessionStorage.removeItem("akf-sigs"); } catch (e) {} await sb.auth.signOut({ scope: "local" }).catch(() => {}); location.href = BASE; },
+    signOut: async () => { if (window.AKF_DRAFT) AKF_DRAFT.clear(); try { sessionStorage.removeItem("akf-sigs"); } catch (e) {} try { await sb.rpc("auditor_log", { p_action: "LOGOUT" }); } catch (e) {} await sb.auth.signOut({ scope: "local" }).catch(() => {}); location.href = BASE; },
     /* one signature per person for every portal (027_one_signature.sql): e-mail → picture, read once per page */
     /* 078: the pictures (about 1 MB) are kept for this browser session and fetched again only when the stamp says one changed */
     signatures: () => sigP || (sigP = (async () => {
