@@ -7,7 +7,7 @@
 <style>.side-home{display:block;font-size:11px;font-weight:700;color:var(--brand-2);text-decoration:none;margin-top:2px}</style>
 <!-- Content-Security-Policy: the page may only load code from itself and jsDelivr, and may only send data to Supabase and
      (when the AI assistant is switched to Gemini) Google's Gemini API. An injected script could not post data anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-Q8UWf3WcpVkU8Zl1BE95U0MJkYg9n2cP6R/n6NVGyd4='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-TvyqXDEja747wrKRxppX0Pcl04VqqXI+widy1ba6pOw='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="../fonts/manrope.css">
 <link rel="icon" href="../icon.jpg">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -3833,6 +3833,7 @@ const ROLE_TABS = {
   staff:         ["tasks"],
 };
 const READ_ONLY_ROLES = ["gen_sec"];
+const AUDITOR_TABS = ["procurement","vendors","store","finance","reports","log"];
 /* the main page's "+" button opens a form directly: #new=procurement | store | task | event | engagement (read once) */
 let NEW_HASH=(/^#new=(procurement|store|task|event|engagement)$/.exec(location.hash||"")||[])[1]||null;
 if(NEW_HASH){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
@@ -7102,9 +7103,11 @@ function App(){
   if(SB_MODE){ if(authUser){ user=profileFor(state,authUser); if(!user&&state.users.length===0&&state.authLoaded){ /* first ever login on an empty portal becomes Super Admin */ const email=(authUser.email||"").toLowerCase(); user={id:authUser.id,name:email.split("@")[0].replace(/[._]/g," ").replace(/\b\w/g,c=>c.toUpperCase()),username:email.split("@")[0],email,role:"super",designation:"System Administrator",dept:"IT",active:true}; const u=user; setTimeout(()=>commit(d=>{ if(!d.users.length) d.users.push(u); }),0); } if(user&&!user.active) user=null; } }
   else user=state.users.find(u=>u.id===sessionId&&u.active)||null;
   /* pages: the Super Admin may give a person their own set (users → Access); otherwise the role's set */
+  /* 079: an auditor (view only, flag set by the database) sees the records to audit and nothing else, whatever pages were ticked */
   const gridHas=t=>PORTAL==="tasks"&&t==="tasks"?(grid||[]).some(k=>k!=="tasksettings"):(grid||[]).includes(t);
   const allowedTabs=!user?[]:PORTAL_TABS.filter(t=>SB_MODE?gridHas(t):(Array.isArray(user.tabs)&&user.tabs.length?user.tabs:(ROLE_TABS[user.role]||["tasks"])).concat(user.role==="super"?["tasksettings"]:[]).includes(t));
-  const tabs=TABS.filter(t=>allowedTabs.includes(t.id));
+  useEffect(()=>{ if(user&&user.auditor) document.documentElement.dataset.desk="off"; },[user&&user.auditor]);   // no sticky note: an auditor can save nothing
+  const tabs=TABS.filter(t=>allowedTabs.includes(t.id)&&(!user||!user.auditor||AUDITOR_TABS.includes(t.id)));
   const activeTab=tab&&tabs.some(t=>t.id===tab)?tab:(tabs[0]||{}).id;
   /* old finished items: fetched once, when a page needs history (or "Show older records" / a search finds nothing) */
   const olderP=useRef(null);
