@@ -7,7 +7,7 @@
 <style>.side-home{display:block;font-size:11px;font-weight:700;color:var(--brand-2);text-decoration:none;margin-top:2px}</style>
 <!-- Content-Security-Policy: the page may only load code from itself and jsDelivr, and may only send data to Supabase and
      (when the AI assistant is switched to Gemini) Google's Gemini API. An injected script could not post data anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-eZH+GhwIxuVyD/MNBRLKdLwWoSx45ABf46L8NfiDutw='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-0FlVcOIWdJ1u25PApCax3F4SuKqwxu5IXrvbowGdMqE='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="../fonts/manrope.css">
 <link rel="icon" href="../icon.jpg">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -4271,7 +4271,8 @@ const DB = {
     return rows;
   },
   /* one record with its files (077) */
-  async row(c,id){ const { data, error } = await sb.from("portal_rows").select("data").eq("collection",c).eq("id",id).maybeSingle(); if(error) throw error; return data?data.data:null; },
+  async row(c,id){ const g=await sb.rpc("portal_row_get",{p_collection:c,p_id:id}); if(!g.error) return g.data||null;   /* 081: masked by the database for an auditor; the old direct read stays as the fallback */
+    const { data, error } = await sb.from("portal_rows").select("data").eq("collection",c).eq("id",id).maybeSingle(); if(error) throw error; return data?data.data:null; },
   /* write only what changed between prev and next */
   async save(prev,next){
     const upserts=[], deletes=[];
@@ -4503,7 +4504,8 @@ function QR({text,caption}){
   const svg = useMemo(()=>{ try{ const q=qrcode(0,"M"); q.addData(text); q.make(); return q.createSvgTag({cellSize:4,margin:0,scalable:true}); }catch(e){ return ""; } },[text]);
   return html`<div class="qr"><div dangerouslySetInnerHTML=${{__html:svg}}/><div class="cap">${caption||text}</div></div>`;
 }
-function downloadText(name,text,type){ try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); return true; }catch(e){ return false; } }
+function downloadText(name,text,type){ if(AUD_ON){ window.__toast&&window.__toast("View-only account: exports are not available","bad"); return; }
+  try{ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); return true; }catch(e){ return false; } }
 /* QR codes point at this same portal (…/index.html#track=ID): scanning with any phone camera opens the record after sign-in. */
 const trackUrl = id => { try{ if(/^https?:/.test(location.protocol)) return location.origin+location.pathname+"#track="+encodeURIComponent(id); }catch(e){} return "AKF:"+id; };
 /* Pull an ID out of whatever a scanner reads: a portal link, an old QR link, or a bare ID / barcode */
@@ -4591,7 +4593,8 @@ const atOfDate=date=>!date||date===nowISO().slice(0,10)?nowISO():new Date(date+"
 /* Fiscal year runs 1 July – 30 June */
 function fiscalYears(state){ const ys=new Set(); const fy=iso=>{ const d=new Date(iso); return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1; }; ys.add(fy(nowISO())); (state.ledger||[]).forEach(l=>ys.add(fy(l.at))); for(let y=Math.min(...ys);y<Math.max(...ys);y++) ys.add(y); return [...ys].sort((a,b)=>b-a).map(y=>({key:String(y),label:`FY ${y}-${String(y+1).slice(2)}`,from:`${y}-07-01`,to:`${y+1}-06-30`})); }
 const loadedScripts={};
-function loadScript(src){ if(!loadedScripts[src]) loadedScripts[src]=new Promise((ok,bad)=>{ const s=document.createElement("script"); s.src=src; if(SRI[src]){ s.integrity=SRI[src]; s.crossOrigin="anonymous"; } s.onload=ok; s.onerror=()=>{ delete loadedScripts[src]; bad(new Error("Could not load "+src+" — check the internet connection")); }; document.head.appendChild(s); }); return loadedScripts[src]; }
+function loadScript(src){ if(AUD_ON&&src===XLSX_URL) return Promise.reject(new Error("View-only account: exports are not available"));   /* 081: no Excel for an auditor */
+  if(!loadedScripts[src]) loadedScripts[src]=new Promise((ok,bad)=>{ const s=document.createElement("script"); s.src=src; if(SRI[src]){ s.integrity=SRI[src]; s.crossOrigin="anonymous"; } s.onload=ok; s.onerror=()=>{ delete loadedScripts[src]; bad(new Error("Could not load "+src+" — check the internet connection")); }; document.head.appendChild(s); }); return loadedScripts[src]; }
 const JSQR_URL="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js";
 const XLSX_URL="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
 /* Subresource Integrity: the browser refuses a CDN file whose content is not exactly the version checked here */
@@ -7161,7 +7164,10 @@ function App(){
   const openReq=id=>{ hydrateDoc(id); setModal({kind:"req",id}); };
   useEffect(()=>{ AUD_ON=!!(user&&user.auditor); if(!AUD_ON) return;   // every search box: the words are recorded when the person leaves the box or presses Enter
     const on=e=>{ const t=e.target; if(t&&t.matches&&t.matches('input[type="search"],input[placeholder^="Search"],input[aria-label^="Search"]')&&String(t.value||"").trim()) audLog("SEARCH",t.value.trim()); };
-    document.addEventListener("change",on,true); return ()=>document.removeEventListener("change",on,true); },[user&&user.auditor]);
+    /* 081: export, import and backup buttons are taken off the screen for an auditor (their actions are refused as well) */
+    const hide=()=>document.querySelectorAll("button,a.btn").forEach(b=>{ if(/^\s*(Excel|CSV|Export|Import|Backup|Restore|Download (Excel|CSV|all|backup|template)|Print report|Print list|Add signature)/i.test(b.textContent||"")) b.style.display="none"; });
+    const mo=new MutationObserver(hide); mo.observe(document.body,{childList:true,subtree:true}); hide();
+    document.addEventListener("change",on,true); return ()=>{ mo.disconnect(); document.removeEventListener("change",on,true); }; },[user&&user.auditor]);
   const openDoc=(id,kind)=>{ if(/^AKF-(MR|SR)-/.test(id)) return openReq(id); hydrateDoc(id); if(kind==="stock"||/^AKF-ISB-/.test(id)) { setModal({kind:"stock",id}); return; } setModal({kind:"doc",id}); };
 
   if(!user&&EMBED_TASK) tellHome("fail");
