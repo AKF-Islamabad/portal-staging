@@ -7,7 +7,7 @@
 <style>.side-home{display:block;font-size:11px;font-weight:700;color:var(--brand-2);text-decoration:none;margin-top:2px}</style>
 <!-- Content-Security-Policy: the page may only load code from itself and jsDelivr, and may only send data to Supabase and
      (when the AI assistant is switched to Gemini) Google's Gemini API. An injected script could not post data anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-0FlVcOIWdJ1u25PApCax3F4SuKqwxu5IXrvbowGdMqE='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-jLn8xKhx4uvf81eFCzc0pDaBVIHy98atCVUQ26a8O2o='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="../fonts/manrope.css">
 <link rel="icon" href="../icon.jpg">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -5753,7 +5753,7 @@ function DocModal({id,state,user,A,onClose,openReq}){
       ${req&&html`<div class="tbl-wrap"><table class="tbl" style="min-width:420px"><thead><tr><th>Item</th><th class="r">Qty</th></tr></thead><tbody>${req.items.map(i=>html`<tr><td>${i.name}</td><td class="r num">${i.qty} ${i.uom}</td></tr>`)}</tbody></table></div>`}
       <div class="kv num" style="max-width:380px;margin-left:auto"><dt>Subtotal</dt><dd class="right">${fmt(po.sub)}</dd><dt>Sales tax${po.gst?` (${pctShown(po,"gst")}%)`:""}</dt><dd class="right">${fmt(po.gst)}</dd><dt><b>Total</b></dt><dd class="right"><b>${fmt(po.gross||po.sub+po.gst)}</b></dd><dt>Tax deducted at payment${po.wht?` (${pctShown(po,"wht")}%)`:""}</dt><dd class="right">−${fmt(po.wht)}</dd><dt><b>Net payable</b></dt><dd class="right"><b>${pkr(po.net)}</b></dd></div>
       ${po.ack&&html`<${PoAccepted} ack=${po.ack} vendor=${vendor.name}/>`}
-      <div class="split" style="align-items:center"><div class="signs">${sign(stageEv(req,"po"),"Prepared by","admin_officer")}${sign(stageEv(req,"approved"),"Approved by","president")}${!po.ack&&html`<${SignBox} state=${state} name=${vendor.name} designation="Vendor" label="acknowledged"/>`}</div><${QR} text=${trackUrl(id)} caption=${"Verify · "+id}/></div></div>`; }
+      <div class="split" style="align-items:center"><div class="signs">${sign(stageEv(req,"po"),"Prepared by","admin_officer")}${sign(stageEv(req,"rec_hr"),"Approved by","manager_hr")/* the purchase order carries the Manager Admin & HR, not the request final approver (asked 2026-12-21) */}${!po.ack&&html`<${SignBox} state=${state} name=${vendor.name} designation="Vendor" label="acknowledged"/>`}</div><${QR} text=${trackUrl(id)} caption=${"Verify · "+id}/></div></div>`; }
   else if(rfq){ body=html`<div class="doc">${header(rfq.direct?"Direct purchase quotation":"Request for quotation",`Sent ${fmtDT(rfq.at)}${rfq.direct?"":" · deadline "+fmtDT(rfq.deadline)}`)}<${ComparativeTable} rfq=${rfq} state=${state}/><div><button class="btn btn-soft btn-sm id" onClick=${()=>openReq(rfq.requestId)}>${rfq.requestId}</button></div></div>`; }
   else body=html`<${Empty} title="Document not found">No record matches ${id}.<//>`;
   return html`<${Modal} title="Document" sub=${id} onClose=${onClose} footer=${html`<button class="btn btn-ghost btn-sm" onClick=${printOpenArea}><${Icon} name="print"/>Print / save PDF</button>`}>${body}<//>`;
@@ -9012,7 +9012,7 @@ function VendorPO({token}){
 }
 
 /* Any unexpected error is shown as a red message, so a failure is never silent ("button does nothing"). */
-const BUILD="2026-12-20 tasks";
+const BUILD="2026-12-21 tasks";
 (()=>{ let last=0;
   /* a browser notice that is no fault of the portal (a size-watcher that needs a second pass, a browser add-on's script): console only, no red message */
   const harmless=m=>/^(ResizeObserver loop|Script error\.?$)/.test(String(m||""));
