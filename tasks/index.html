@@ -7,7 +7,7 @@
 <style>.side-home{display:block;font-size:11px;font-weight:700;color:var(--brand-2);text-decoration:none;margin-top:2px}</style>
 <!-- Content-Security-Policy: the page may only load code from itself and jsDelivr, and may only send data to Supabase and
      (when the AI assistant is switched to Gemini) Google's Gemini API. An injected script could not post data anywhere else. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-jLn8xKhx4uvf81eFCzc0pDaBVIHy98atCVUQ26a8O2o='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/ https://cdn.jsdelivr.net/npm/xlsx@0.18.5/ https://cdn.jsdelivr.net/npm/jsqr@1.4.0/ https://cdn.jsdelivr.net/npm/chart.js@4.4.1/ 'sha256-YY0FEWeSn7E9x/YkHgbdMk0HqxQAC7iSSl84A+JX0+M=' 'sha256-dGtsQ78YcNPCbsSZ1VSOj3UVGjkiqdTH4JJg2AXeYSo=' 'sha256-n191IR93lvOKaVt6fBF+MhjV+1pyqBUhuL8dj2cLt1I=' 'sha256-/HA6Go7UAGNfHYZ36yXfyyM5Venq86EAL3ZeM4w4HTg=' 'sha256-t+QB2WPzmR8uuU9lhBFwlBlCeYg9hm9QqdDRaolal3k='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; media-src 'self' blob: mediastream:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="../fonts/manrope.css">
 <link rel="icon" href="../icon.jpg">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -5258,6 +5258,8 @@ function CorrectionBox({req,user,readOnly,A}){
   const [why,setWhy]=useState(""); const [restart,setRestart]=useState(false); const [busy,setBusy]=useState(false);
   const [items,setItems]=useState(()=>(req.items||[]).map(i=>({...i}))); const [purpose,setPurpose]=useState(req.purpose||""); const [note,setNote]=useState("");
   const c=req.correction, mine=req.requesterId===user.id, isSuper=user.role==="super";
+  /* 082: the Admin Officer while buying (Quotations, Committee, PO), before a purchase order exists */
+  const buyer=user.role==="admin_officer"&&req.type==="procurement"&&["rfq","committee","po"].includes((nextStage(req)||{}).key)&&!(req.links||{}).po;
   const run=async(fn,args,ok)=>{
     if(!sb){ if(fn==="portal_resubmit"&&A) A.resubmitLocal(args.p_id,args.p_patch,args.p_note); else if(fn==="portal_send_again"&&A) A.sendAgainLocal(args.p_id,args.p_reason,args.p_restart); else window.__toast&&window.__toast("This needs the live database.","bad"); return; }
     setBusy(true); const { data, error } = await sb.rpc(fn,args); setBusy(false);
@@ -5272,9 +5274,9 @@ function CorrectionBox({req,user,readOnly,A}){
       <input class="input" placeholder="What you corrected (optional)" value=${note} onInput=${e=>setNote(e.target.value)}/>
       <div class="row wrap"><button class="btn btn-primary" disabled=${busy||!purpose.trim()} onClick=${()=>run("portal_resubmit",{p_id:req.id,p_patch:{items:clean(),purpose:purpose.trim()},p_note:note.trim()},
         d=>d==="restart"?"Resubmitted: the approvals start again from the first step":"Resubmitted: it continues at the step it was waiting at")}><${Icon} name="check"/>${busy?"Sending…":"Resubmit"}</button></div></div>`}`;
-  if(isSuper&&!readOnly&&req.status==="active"&&req.stage!=="closed") return html`<details class="card no-print" style="box-shadow:none;margin-bottom:10px"><summary style="cursor:pointer;padding:10px 14px;font-weight:700">↩ Send back for correction (Super Admin)</summary>
+  if((isSuper||buyer)&&!readOnly&&req.status==="active"&&req.stage!=="closed") return html`<details class="card no-print" style="box-shadow:none;margin-bottom:10px"><summary style="cursor:pointer;padding:10px 14px;font-weight:700">↩ Send back for correction${isSuper?" (Super Admin)":""}</summary>
     <div class="card-b stack" style="gap:8px"><textarea class="textarea" placeholder="What must be corrected (required), e.g. quantity of rice is wrong" value=${why} onInput=${e=>setWhy(e.target.value)}/>
-      <label class="row" style="gap:8px"><input type="checkbox" checked=${restart} onChange=${e=>setRestart(e.target.checked)}/><span>Restart approvals from the first step after the correction (otherwise it continues at the step it is waiting at now)</span></label>
+      ${isSuper?html`<label class="row" style="gap:8px"><input type="checkbox" checked=${restart} onChange=${e=>setRestart(e.target.checked)}/><span>Restart approvals from the first step after the correction (otherwise it continues at the step it is waiting at now)</span></label>`:html`<div class="xs faint">Use this when the real price is more than the approved amount. If the corrected amount is higher, the approvals start again from the first step; otherwise it comes back to this step.</div>`}
       <div class="row"><button class="btn btn-bad" disabled=${busy||why.trim().length<5} onClick=${()=>run("portal_sendback",{p_id:req.id,p_reason:why.trim(),p_restart:restart},()=>"Sent back to "+req.requester+" for correction")}>${busy?"Sending…":"Send back to "+req.requester}</button></div>
       <div class="xs faint">${req.requester} is notified, nobody can approve it until it is resubmitted, and this is signed in the approval log.</div></div></details>`;
   if(isSuper&&!readOnly&&req.status==="rejected") return html`<details class="card no-print" style="box-shadow:none;margin-bottom:10px"><summary style="cursor:pointer;padding:10px 14px;font-weight:700">↻ Send again for approval (Super Admin)</summary>
@@ -7114,7 +7116,7 @@ function App(){
   const toast=(msg,tone="",ms=3200)=>{ const id=uid(); setToasts(t=>[...t.slice(-2),{id,msg,tone}]); setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),ms); };
   window.__toast=toast;
   const commit=fn=>{ const prev=stateRef.current; const d=JSON.parse(JSON.stringify(prev)); fn(d); stateRef.current=d; setState(d);
-    if(SB_MODE){ saving.current=saving.current.then(()=>DB.save(prev,d)).catch(async e=>{ toast(errRef(e,"Not saved. Check the internet and try again. The screen now shows what is really saved"),"bad",12000); try{ const fresh=await DB.load(true); stateRef.current=fresh; setState(fresh); }catch(x){} }); } else saveState(d); };
+    if(SB_MODE){ saving.current=saving.current.then(()=>DB.save(prev,d)).catch(async e=>{ toast(errRef(e,e&&["42501","P0001","23514","22023"].includes(e.code)?"Not saved. The screen now shows what is really saved":"Not saved. Check the internet and try again. The screen now shows what is really saved"),"bad",12000); try{ const fresh=await DB.load(true); stateRef.current=fresh; setState(fresh); }catch(x){} }); } else saveState(d); };
 
   /* in-kind donations waiting in Donor Management (Store portal, live only): polled for people who may act in the Store */
   const dqUser=donorGoodsOn()&&authUser&&state?profileFor(state,authUser):null;
@@ -9012,7 +9014,7 @@ function VendorPO({token}){
 }
 
 /* Any unexpected error is shown as a red message, so a failure is never silent ("button does nothing"). */
-const BUILD="2026-12-21 tasks";
+const BUILD="2026-12-24 tasks";
 (()=>{ let last=0;
   /* a browser notice that is no fault of the portal (a size-watcher that needs a second pass, a browser add-on's script): console only, no red message */
   const harmless=m=>/^(ResizeObserver loop|Script error\.?$)/.test(String(m||""));
